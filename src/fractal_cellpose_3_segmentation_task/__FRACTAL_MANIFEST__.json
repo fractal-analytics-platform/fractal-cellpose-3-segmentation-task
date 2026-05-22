@@ -123,11 +123,6 @@
                 "title": "Augment",
                 "type": "boolean"
               },
-              "net_avg": {
-                "default": false,
-                "title": "Net Avg",
-                "type": "boolean"
-              },
               "use_gpu": {
                 "default": true,
                 "title": "Use Gpu",
@@ -566,7 +561,7 @@
             "description": "Resolution level to use. If not provided, the highest resolution level is used."
           },
           "model_type": {
-            "default": "cyto2",
+            "default": "cyto3",
             "enum": [
               "cyto",
               "nuclei",
@@ -586,7 +581,7 @@
             ],
             "title": "Model Type",
             "type": "string",
-            "description": "Pretrained Cellpose model name (e.g. \"cyto2\", \"nuclei\", \"cyto3\"). Ignored when custom_model_path is provided. Default: \"cyto2\"."
+            "description": "Pretrained Cellpose model name (e.g. \"cyto3\", \"nuclei\", \"cyto2\"). Ignored when custom_model_path is provided. Default: \"cyto3\"."
           },
           "custom_model_path": {
             "anyOf": [
@@ -639,7 +634,6 @@
               "anisotropy": null,
               "min_size": 15,
               "augment": false,
-              "net_avg": false,
               "use_gpu": true,
               "batch_size": 8,
               "invert": false,
@@ -711,7 +705,7 @@
         "type": "object",
         "title": "CellposeSegmentationTask"
       },
-      "docs_link": "https://github.com/fractal-analytics-platform/fractal-cellpose-2-segmentation-task"
+      "docs_link": "https://github.com/fractal-analytics-platform/fractal-cellpose-3-segmentation-task"
     }
   ],
   "has_args_schemas": true,

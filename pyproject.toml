@@ -10,7 +10,7 @@ source = "vcs"
 # read more about configuring hatch at:
 # https://hatch.pypa.io/latest/config/build/
 [tool.hatch.build.targets.wheel]
-packages = ["src/fractal_cellpose_2_segmentation_task"]
+packages = ["src/fractal_cellpose_3_segmentation_task"]
 
 # Clean up the source distribution to avoid big tag.gz files
 [tool.hatch.build.targets.sdist]
@@ -33,9 +33,9 @@ exclude = [
 
 # Project metadata (see https://peps.python.org/pep-0621)
 [project]
-name = "fractal-cellpose-2-segmentation-task"
+name = "fractal-cellpose-3-segmentation-task"
 dynamic = ["version"]
-description = "Wrapper for Cellpose 2 segmentation for Fractal"
+description = "Wrapper for Cellpose 3 segmentation for Fractal"
 readme = "README.md"
 license = { text = "BSD-3-Clause" }
 authors = [
@@ -49,7 +49,7 @@ dependencies = [
     "scikit-image>=0.26.0",
     "fractal-task-tools>=0.5.0,<0.6.0",
     "fractal-tasks-utils>=0.1.5,<0.2.0",
-    "cellpose>=2.0,<3.0",
+    "cellpose>=3.0,<4.0",
 ]
 
 # Optional dependencies (e.g. for `pip install -e ".[dev]"`, see
@@ -109,8 +109,11 @@ skip-magic-trailing-comma = false # default is false
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
 
+[tool.pixi.dependencies]
+numpy = ">=2.1"
+
 [tool.pixi.pypi-dependencies]
-fractal-cellpose-2-segmentation-task = { path = ".", editable = true }
+fractal-cellpose-3-segmentation-task = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = { solve-group = "default" }
@@ -125,7 +128,7 @@ create-manifest = { cmd = [
     "fractal-manifest",
     "create",
     "--package",
-    "fractal-cellpose-2-segmentation-task",
+    "fractal-cellpose-3-segmentation-task",
 ] }
 
 test = { cmd = ["pytest", "-s", "./tests/"], default-environment = "dev" }

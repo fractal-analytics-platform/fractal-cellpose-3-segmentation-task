@@ -1,4 +1,4 @@
-"""Cellpose 2 segmentation task for Fractal."""
+"""Cellpose 3 segmentation task for Fractal."""
 
 import logging
 
@@ -11,14 +11,14 @@ from fractal_tasks_utils.segmentation._transforms import SegmentationTransformCo
 from ngio import ChannelSelectionModel, open_ome_zarr_container
 from pydantic import Field, validate_call
 
-from fractal_cellpose_2_segmentation_task.segmentation_utils import (
+from fractal_cellpose_3_segmentation_task.segmentation_utils import (
     CellposeCustomNormalizer,
     CellposeModelName,
     CellposeModelParams,
     load_cellpose_model,
     segment_image,
 )
-from fractal_cellpose_2_segmentation_task.utils import (
+from fractal_cellpose_3_segmentation_task.utils import (
     AnyCreateRoiTableModel,
     CreateMaskingRoiTable,
     SkipCreateMaskingRoiTable,
@@ -38,7 +38,7 @@ def cellpose_segmentation_task(
     label_name: str = "{channel_identifier}_cellpose_segmented",
     level_path: str | None = None,
     # Cellpose model parameters
-    model_type: CellposeModelName = "cyto2",  # type: ignore[assignment]
+    model_type: CellposeModelName = "cyto3",  # type: ignore[assignment]
     custom_model_path: str | None = None,
     diameter: float = 30.0,
     # Normalization (one per channel)
@@ -62,9 +62,9 @@ def cellpose_segmentation_task(
     ),
     overwrite: bool = True,
 ) -> None:
-    """Segment an image using Cellpose 2.
+    """Segment an image using Cellpose 3.
 
-    Runs Cellpose 2 instance segmentation on an OME-Zarr dataset.
+    Runs Cellpose 3 instance segmentation on an OME-Zarr dataset.
     Supports single-channel and two-channel (cytoplasm + nuclear) input,
     pretrained models from Cellpose's model registry, and custom model files.
 
@@ -80,8 +80,8 @@ def cellpose_segmentation_task(
         level_path (str | None): Resolution level to use. If not provided, the
             highest resolution level is used.
         model_type (CellposeModelName): Pretrained Cellpose model name
-            (e.g. "cyto2", "nuclei", "cyto3"). Ignored when
-            custom_model_path is provided. Default: "cyto2".
+            (e.g. "cyto3", "nuclei", "cyto2"). Ignored when
+            custom_model_path is provided. Default: "cyto3".
         custom_model_path (str | None): Path to a custom Cellpose model file.
             When provided, takes precedence over model_type.
         diameter (float): Expected object diameter in pixels. 

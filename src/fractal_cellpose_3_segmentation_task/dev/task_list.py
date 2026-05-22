@@ -8,7 +8,7 @@ AUTHORS = "Fabio Steffen & Joel Luethi"
 
 
 DOCS_LINK = (
-    "https://github.com/fractal-analytics-platform/fractal-cellpose-2-segmentation-task"
+    "https://github.com/fractal-analytics-platform/fractal-cellpose-3-segmentation-task"
 )
 
 

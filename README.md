@@ -1,3 +1,3 @@
-# fractal-cellpose-2-segmentation-task
+# fractal-cellpose-3-segmentation-task
 
-Wrapper for Cellpose 2 segmentation for Fractal
+Wrapper for Cellpose 3 segmentation for Fractal

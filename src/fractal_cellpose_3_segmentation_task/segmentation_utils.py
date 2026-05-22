@@ -1,4 +1,4 @@
-"""Segmentation utils for Cellpose 2."""
+"""Segmentation utils for Cellpose 3."""
 
 import logging
 import random
@@ -101,8 +101,6 @@ class CellposeModelParams(BaseModel):
             from OME-NGFF metadata if unset.
         min_size: Minimum object size in pixels. Use -1 to disable size filter.
         augment: Whether to tile images with overlap for augmentation.
-        net_avg: Whether to average the 4 built-in networks (useful for
-            nuclei/cyto/cyto2).
         use_gpu: Use GPU if available; fall back to CPU otherwise.
         batch_size: Number of 224x224 patches run simultaneously on GPU/CPU.
         invert: Invert image pixel intensity before running network.
@@ -125,7 +123,6 @@ class CellposeModelParams(BaseModel):
     anisotropy: Optional[float] = None
     min_size: int = 15
     augment: bool = False
-    net_avg: bool = False
     use_gpu: bool = True
     batch_size: int = 8
     invert: bool = False
@@ -179,7 +176,7 @@ def _load_with_retry(
 
 
 def load_cellpose_model(
-    model_type: CellposeModelName = "cyto2",  # type: ignore[assignment]
+    model_type: CellposeModelName = "cyto3",  # type: ignore[assignment]
     custom_model_path: Optional[str] = None,
     use_gpu: bool = True,
 ) -> models.CellposeModel:
@@ -191,8 +188,8 @@ def load_cellpose_model(
 
     Args:
         model_type: Pretrained model name. Must be one of the names in
-            cellpose.models.MODEL_NAMES (e.g. "cyto2", "nuclei", "cyto3").
-            Default: "cyto2".
+            cellpose.models.MODEL_NAMES (e.g. "cyto3", "nuclei", "cyto2").
+            Default: "cyto3".
         custom_model_path: Path to a custom Cellpose model file. When provided,
             takes precedence over model_type.
         use_gpu: Whether to use GPU acceleration.
@@ -352,9 +349,9 @@ def segment_image(
     normalize2: Optional[CellposeCustomNormalizer] = None,
     advanced_model_params: Optional[CellposeModelParams] = None,
 ) -> np.ndarray:
-    """Run Cellpose 2 instance segmentation on a single image.
+    """Run Cellpose 3 instance segmentation on a single image.
 
-    Cellpose 2 accepts 4D arrays directly; no stripping of leading dims is
+    Cellpose 3 accepts 4D arrays directly; no stripping of leading dims is
     needed. The iterator passes (Z, Y, X) or (2, Z, Y, X) arrays.
 
     Args:
@@ -371,7 +368,6 @@ def segment_image(
     Returns:
         Instance segmentation label array, dtype uint32. Shape (Z, Y, X).
     """
-    print(image.shape)
     if normalize is None:
         normalize = CellposeCustomNormalizer()
     if normalize2 is None:
@@ -399,7 +395,6 @@ def segment_image(
         image,
         channels=channels,
         do_3D=advanced_model_params.do_3D,
-        net_avg=advanced_model_params.net_avg,
         augment=advanced_model_params.augment,
         diameter=diameter,
         anisotropy=advanced_model_params.anisotropy,
@@ -422,6 +417,5 @@ def segment_image(
     logger.info(
         f"[segment_image] END | shape={mask.shape} | max_label={np.max(mask)}"
     )
-    print(mask.shape)
 
     return mask.astype(np.uint32)
