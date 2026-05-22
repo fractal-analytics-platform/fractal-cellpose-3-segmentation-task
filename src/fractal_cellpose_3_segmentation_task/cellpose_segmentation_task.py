@@ -106,6 +106,8 @@ def cellpose_segmentation_task(
 
     # Open the OME-Zarr container
     ome_zarr = open_ome_zarr_container(zarr_url)
+    # TODO: Revisit the is_3D logic: used to get it working on initial tests
+    is_3D = ome_zarr.is_3d
     logger.info(f"{ome_zarr=}")
 
     # Format the label name using the primary channel identifier
@@ -142,6 +144,7 @@ def cellpose_segmentation_task(
             normalize=normalize,
             normalize2=normalize_2,
             advanced_model_params=advanced_model_params,
+            do_3D=is_3D,
         ),
         iterator=iterator,
     )

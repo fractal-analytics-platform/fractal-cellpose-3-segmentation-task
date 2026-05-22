@@ -162,11 +162,6 @@
                 "default": 0.0,
                 "title": "Stitch Threshold",
                 "type": "number"
-              },
-              "do_3D": {
-                "default": true,
-                "title": "Do 3D",
-                "type": "boolean"
               }
             },
             "title": "CellposeModelParams",
@@ -641,8 +636,7 @@
               "tile_overlap": 0.1,
               "resample": true,
               "interp": true,
-              "stitch_threshold": 0.0,
-              "do_3D": true
+              "stitch_threshold": 0.0
             },
             "title": "Advanced Model Params",
             "description": "Advanced Cellpose eval hyperparameters (flow_threshold, cellprob_threshold, etc.)."

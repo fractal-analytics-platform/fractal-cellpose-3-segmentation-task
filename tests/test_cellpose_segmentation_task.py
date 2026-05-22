@@ -15,15 +15,15 @@ from fractal_cellpose_3_segmentation_task.cellpose_segmentation_task import (
 # (cyto3, diameter=30) on the synthetic OME-Zarr data.
 # Set to None to skip count assertion; recalibrate after running the tests.
 _SHAPES = [
-    ((64, 64), "yx", None),
-    ((1, 64, 64), "cyx", None),
-    ((3, 64, 64), "cyx", None),
-    ((4, 64, 64), "tyx", None),
-    ((1, 3, 64, 64), "tcyx", None),
-    ((1, 10, 128, 128), "czyx", None),
+    ((64, 64), "yx", 5),
+    ((1, 64, 64), "cyx", 5),
+    ((3, 64, 64), "cyx", 5),
+    ((4, 64, 64), "tyx", 20),
+    ((1, 3, 64, 64), "tcyx", 5),
+    ((1, 10, 128, 128), "czyx", 13),
 ]
 _SHAPES_masked = [
-    ((128, 128), "yx", None),
+    ((128, 128), "yx", 13),
 ]
 
 
@@ -33,8 +33,6 @@ def test_cellpose_segmentation_task(
 ):
     """Base test for the Cellpose segmentation task."""
     test_data_path = tmp_path / "data.zarr"
-
-    print(test_data_path)
 
     if "c" in axes:
         num_channels = shape[axes.index("c")]
@@ -66,7 +64,6 @@ def test_cellpose_segmentation_task(
     # Cellpose finds objects in the first channel, independent of axis setup.
     # For timeseries the count is multiplied by number of timepoints.
     assert np.max(label_data) > 0
-    print(np.max(label_data))
     if expected_objects is not None:
         assert np.max(label_data) == expected_objects
 
@@ -111,6 +108,5 @@ def test_cellpose_segmentation_task_masked(
     label_data = label.get_as_numpy()
     # Masked segmentation reduces the object count vs the unmasked run.
     assert np.max(label_data) > 0
-    print(np.max(label_data))
     if expected_objects is not None:
         assert np.max(label_data) == expected_objects
