@@ -36,6 +36,12 @@ jobs:
       - name: Check if manifest has changed
         run: pixi run -e dev fractal-manifest check
 
+      - name: Cache Cellpose models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cellpose/models
+          key: cellpose-models-cyto3
+
       - name: Test core library with pytest
         run: pixi run -e dev pytest tests
   
