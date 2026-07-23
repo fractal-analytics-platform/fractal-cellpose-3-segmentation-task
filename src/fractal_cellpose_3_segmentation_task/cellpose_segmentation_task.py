@@ -84,8 +84,8 @@ def cellpose_segmentation_task(
             custom_model_path is provided. Default: "cyto3".
         custom_model_path (str | None): Path to a custom Cellpose model file.
             When provided, takes precedence over model_type.
-        diameter (float): Expected object diameter in pixels. 
-            Calculated in pixels => if you change the level_path (=> image 
+        diameter (float): Expected object diameter in pixels.
+            Calculated in pixels => if you change the level_path (=> image
             resolution), also adapt the diameter accordingly.
         normalize (CellposeCustomNormalizer): Normalization settings for the
             primary channel.
@@ -106,9 +106,14 @@ def cellpose_segmentation_task(
 
     # Open the OME-Zarr container
     ome_zarr = open_ome_zarr_container(zarr_url)
-    # TODO: Revisit the is_3D logic: used to get it working on initial tests
-    is_3D = ome_zarr.is_3d
     logger.info(f"{ome_zarr=}")
+
+    # Cellpose3 has problems with 2D data when do_3D is set to True
+    if ome_zarr.is_2d and advanced_model_params.do_3D:
+        logger.warning(
+            "Input data is 2D, but do_3D=True. Setting do_3D=False for this run."
+        )
+        advanced_model_params.do_3D = False
 
     # Format the label name using the primary channel identifier
     label_name = label_name.format(channel_identifier=channel_1.identifier)
@@ -144,7 +149,6 @@ def cellpose_segmentation_task(
             normalize=normalize,
             normalize2=normalize_2,
             advanced_model_params=advanced_model_params,
-            do_3D=is_3D,
         ),
         iterator=iterator,
     )

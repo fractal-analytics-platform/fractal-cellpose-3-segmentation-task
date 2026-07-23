@@ -4,12 +4,11 @@ import logging
 import random
 import time
 from collections.abc import Callable
-from typing import Literal, Optional
+from typing import Literal, Optional, Self
 
 import numpy as np
 from cellpose import models
 from pydantic import BaseModel, Field, model_validator
-from typing_extensions import Self
 
 logger = logging.getLogger(__name__)
 
@@ -73,9 +72,7 @@ class CellposeCustomNormalizer(BaseModel):
                 "Both lower_percentile and upper_percentile must be set together."
             )
         if len(set(are_bounds_set)) != 1:
-            raise ValueError(
-                "Both lower_bound and upper_bound must be set together."
-            )
+            raise ValueError("Both lower_bound and upper_bound must be set together.")
         if lp is not None and lb is not None:
             raise ValueError(
                 "Cannot set both explicit bounds and percentile bounds at the "
@@ -108,9 +105,14 @@ class CellposeModelParams(BaseModel):
         tile_overlap: Fraction of overlap between tiles when computing flows.
         resample: Run dynamics at original image size (slower, more accurate).
         interp: Interpolate during 2D dynamics (not available in 3D).
-        stitch_threshold: If >0.0, stitch masks in 3D across Z slices
-            (only used on 3D data when do_3D is auto-detected as False —
-            i.e., not relevant for most use cases).
+        stitch_threshold: If >0.0, stitch masks in 3D across Z slices.
+            Only used when do_3D=False.
+        do_3D: Whether to run true 3D segmentation. Only relevant when the
+            input has Z > 1. If True, Cellpose processes XY, XZ and YZ planes
+            and averages the flows (true volumetric segmentation). If False,
+            each XY plane is processed independently and `stitch_threshold`
+            is used to connect masks across Z slices. Has no effect on 2D
+            (single-plane) data.
     """
 
     cellprob_threshold: float = 0.0
@@ -126,6 +128,7 @@ class CellposeModelParams(BaseModel):
     resample: bool = True
     interp: bool = True
     stitch_threshold: float = 0.0
+    do_3D: bool = True
 
 
 def _load_with_retry(
@@ -306,9 +309,7 @@ def _normalized_img(
                 img[k] = 0
         elif lower_bound is not None:
             if upper_bound - lower_bound > 1e-3:
-                img[k] = _normalize_bounds(
-                    img[k], lower=lower_bound, upper=upper_bound
-                )
+                img[k] = _normalize_bounds(img[k], lower=lower_bound, upper=upper_bound)
                 if invert:
                     img[k] = -1 * img[k] + 1
             else:
@@ -342,7 +343,6 @@ def segment_image(
     normalize: Optional[CellposeCustomNormalizer] = None,
     normalize2: Optional[CellposeCustomNormalizer] = None,
     advanced_model_params: Optional[CellposeModelParams] = None,
-    do_3D: bool = False,
 ) -> np.ndarray:
     """Run Cellpose 3 instance segmentation on a single image.
 
@@ -357,8 +357,6 @@ def segment_image(
         normalize: Normalization config for the primary (or only) channel.
         normalize2: Normalization config for the secondary channel.
         advanced_model_params: Advanced Cellpose eval hyperparameters.
-        do_3D: Whether to run volumetric 3D segmentation. Set by the task
-            from ome_zarr.is_3d — True for 3D data, False for 2D.
 
     Returns:
         Instance segmentation label array, dtype uint32. Shape (Z, Y, X).
@@ -380,7 +378,7 @@ def segment_image(
 
     logger.info(
         f"[segment_image] START | shape={image.shape} | {channels=} | "
-        f"{do_3D=} | {diameter=} | "
+        f"do_3D={advanced_model_params.do_3D} | {diameter=} | "
         f"normalize.type={normalize.type}"
     )
 
@@ -389,7 +387,7 @@ def segment_image(
     mask, _, _ = model.eval(
         image,
         channels=channels,
-        do_3D=do_3D,
+        do_3D=advanced_model_params.do_3D,
         augment=advanced_model_params.augment,
         diameter=diameter,
         anisotropy=advanced_model_params.anisotropy,
@@ -409,8 +407,6 @@ def segment_image(
     while mask.ndim < input_ndim:
         mask = np.expand_dims(mask, axis=0)
 
-    logger.info(
-        f"[segment_image] END | shape={mask.shape} | max_label={np.max(mask)}"
-    )
+    logger.info(f"[segment_image] END | shape={mask.shape} | max_label={np.max(mask)}")
 
     return mask.astype(np.uint32)
