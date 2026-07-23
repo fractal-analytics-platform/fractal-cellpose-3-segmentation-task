@@ -221,7 +221,8 @@ def load_cellpose_model(
 
 def _normalize_cellpose_channels(
     x: np.ndarray,
-    channels: list[int],
+    *,
+    is_two_channel: bool,
     normalize: CellposeCustomNormalizer,
     normalize2: CellposeCustomNormalizer,
 ) -> np.ndarray:
@@ -229,29 +230,28 @@ def _normalize_cellpose_channels(
 
     Args:
         x: Input numpy array.
-        channels: Which channels to use. [0, 0] for single channel; [1, 2]
-            for two channels (x[0] = cyto, x[1] = nuclear).
+        is_two_channel: Whether we use two channels for segmentation.
         normalize: Normalization config for the primary channel.
         normalize2: Normalization config for the secondary channel. Only used
-            when channels == [1, 2].
+            when is_two_channel is True.
     """
-    if channels == [1, 2]:
+    if is_two_channel:
         if (normalize.type == "default") != (normalize2.type == "default"):
             raise ValueError(
                 f"Normalization mismatch: {normalize.type=} and "
                 f"{normalize2.type=}. Either both must be 'default' or neither."
             )
         if normalize.type == "custom":
-            x[channels[0] - 1 : channels[0]] = _normalized_img(
-                x[channels[0] - 1 : channels[0]],
+            x[0:1] = _normalized_img(
+                x[0:1],
                 lower_p=normalize.lower_percentile,
                 upper_p=normalize.upper_percentile,
                 lower_bound=normalize.lower_bound,
                 upper_bound=normalize.upper_bound,
             )
         if normalize2.type == "custom":
-            x[channels[1] - 1 : channels[1]] = _normalized_img(
-                x[channels[1] - 1 : channels[1]],
+            x[1:2] = _normalized_img(
+                x[1:2],
                 lower_p=normalize2.lower_percentile,
                 upper_p=normalize2.upper_percentile,
                 lower_bound=normalize2.lower_bound,
@@ -343,15 +343,17 @@ def segment_image(
     normalize: Optional[CellposeCustomNormalizer] = None,
     normalize2: Optional[CellposeCustomNormalizer] = None,
     advanced_model_params: Optional[CellposeModelParams] = None,
+    is_two_channel: bool = False,
 ) -> np.ndarray:
     """Run Cellpose 3 instance segmentation on a single image.
 
     Cellpose 3 accepts 4D arrays directly; no stripping of leading dims is
-    needed. The iterator passes (Z, Y, X) or (2, Z, Y, X) arrays.
+    needed. The iterator gives (1, Y, X) or (1, Z, Y, X) arrays for a single channel
+    segmentation or (2, Y, X) or (2, Z, Y, X) arrays for a two-channel segmentation
 
     Args:
-        image: Input image as numpy array. Shape (Z, Y, X) for single channel
-            or (2, Z, Y, X) for two channels (cyto + nuclear).
+        image: Input image as numpy array. Shape (1, Y, X) or (1, Z, Y, X) for
+            single channel or (2, Y, X) or (2, Z, Y, X) for two channels.
         model: Loaded CellposeModel instance.
         diameter: Expected object diameter in pixels.
         normalize: Normalization config for the primary (or only) channel.
@@ -359,8 +361,10 @@ def segment_image(
         advanced_model_params: Advanced Cellpose eval hyperparameters.
 
     Returns:
-        Instance segmentation label array, dtype uint32. Shape (Z, Y, X).
+        Instance segmentation label array, dtype uint32.
+        Shape (1, Y, X) or (1, Z, Y, X) depending on the input.
     """
+    logger.warning("segment_image called with image shape: %s", image.shape)
     if normalize is None:
         normalize = CellposeCustomNormalizer()
     if normalize2 is None:
@@ -368,10 +372,7 @@ def segment_image(
     if advanced_model_params is None:
         advanced_model_params = CellposeModelParams()
 
-    input_ndim = image.ndim
-
-    # Determine channel mode: two-channel if first dim is exactly 2
-    if image.ndim >= 4 and image.shape[0] == 2:
+    if is_two_channel:
         channels = [1, 2]
     else:
         channels = [0, 0]
@@ -382,11 +383,19 @@ def segment_image(
         f"normalize.type={normalize.type}"
     )
 
-    image = _normalize_cellpose_channels(image, channels, normalize, normalize2)
+    image = _normalize_cellpose_channels(
+        image,
+        normalize=normalize,
+        normalize2=normalize2,
+        is_two_channel=is_two_channel,
+    )
+
+    logger.warning("eval called with image shape: %s", image.shape)
 
     mask, _, _ = model.eval(
         image,
         channels=channels,
+        channel_axis=0,  # ngio iterator ensures that it is always exist at axis 0
         do_3D=advanced_model_params.do_3D,
         augment=advanced_model_params.augment,
         diameter=diameter,
@@ -404,8 +413,8 @@ def segment_image(
         stitch_threshold=advanced_model_params.stitch_threshold,
     )
 
-    while mask.ndim < input_ndim:
-        mask = np.expand_dims(mask, axis=0)
+    # bring back the channel dimension required by the iterator
+    mask = np.expand_dims(mask, axis=0)
 
     logger.info(f"[segment_image] END | shape={mask.shape} | max_label={np.max(mask)}")
 

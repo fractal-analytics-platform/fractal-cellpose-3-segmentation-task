@@ -115,6 +115,12 @@ def cellpose_segmentation_task(
         )
         advanced_model_params.do_3D = False
 
+    if ome_zarr.is_2d and advanced_model_params.stitch_threshold != 0:
+        logger.warning(
+            "Input data is 2D, but stitch_threshold != 0. Setting stitch_threshold=0 for this run."
+        )
+        advanced_model_params.stitch_threshold = 0
+
     # Format the label name using the primary channel identifier
     label_name = label_name.format(channel_identifier=channel_1.identifier)
     logger.info(f"Formatted label name: {label_name=}")
@@ -149,6 +155,7 @@ def cellpose_segmentation_task(
             normalize=normalize,
             normalize2=normalize_2,
             advanced_model_params=advanced_model_params,
+            is_two_channel=len(channels) == 2,
         ),
         iterator=iterator,
     )
