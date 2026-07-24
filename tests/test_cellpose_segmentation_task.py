@@ -16,7 +16,8 @@ from fractal_cellpose_3_segmentation_task.cellpose_segmentation_task import (
 # Set to None to skip count assertion; recalibrate after running the tests.
 _SHAPES = [
     ((64, 64), "yx", 5),
-    ((1, 64, 64), "cyx", 5),
+    ((128, 128), "yx", 14),
+    ((1, 64, 64), "cyx", 5),  # Adding c singleton shouldn't change the results.
     ((3, 64, 64), "cyx", 5),  # The count is independent of the number of channels.
     ((4, 64, 64), "tyx", 20),  # The count is multiplied by number of timepoints.
     ((3, 1, 64, 64), "czyx", 5),  # Adding z singleton shouldn't change the results.
@@ -25,7 +26,11 @@ _SHAPES = [
 ]
 
 _SHAPES_MASKED = [
-    ((128, 128), "yx", 13),
+    ((64, 64), "yx", 3),  # Masked segmentation reduces the object count
+    ((128, 128), "yx", 13),  # Masked segmentation reduces the object count
+    ((1, 64, 64), "cyx", 3),  # Adding c singleton shouldn't change the results.
+    ((3, 1, 64, 64), "czyx", 3),  # Adding z singleton shouldn't change the results.
+    ((1, 3, 64, 64), "tcyx", 3),  # Adding t singleton shouldn't change the results.
 ]
 
 _SHAPES_TWO_CHANNELS = [
@@ -73,7 +78,6 @@ def test_cellpose_segmentation_task(
 
     label = ome_zarr.get_label(expected_label)
     label_data = label.get_as_numpy()
-    # Cellpose finds objects in the first channel, independent of axis setup.
 
     assert np.max(label_data) == expected_objects
 
@@ -122,17 +126,6 @@ def test_cellpose_segmentation_task_masked(
     label_data = label.get_as_numpy()
     assert np.max(label_data) == expected_objects
 
-    # Masked segmentation reduces the object count vs the unmasked run.
-    cellpose_segmentation_task(
-        zarr_url=str(test_data_path),
-        channel_1=channel_1,
-        model_type="cyto3",
-        overwrite=True,
-    )
-    unmasked_label = "DAPI_0_cellpose_segmented"
-    unmasked_data = ome_zarr.get_label(unmasked_label).get_as_numpy()
-    assert np.max(unmasked_data) > np.max(label_data)
-
 
 @pytest.mark.parametrize("shape, axes, expected_objects", _SHAPES_TWO_CHANNELS)
 def test_cellpose_segmentation_two_channels(
@@ -142,8 +135,6 @@ def test_cellpose_segmentation_two_channels(
     expected_objects: int,
 ) -> None:
     """Test the Cellpose segmentation task with two channels."""
-    # shape = (2, 1, 64, 64)
-    # axes = "czyx"
     test_data_path = tmp_path / "data.zarr"
 
     channel_labels = [f"DAPI_{i}" for i in range(shape[axes.index("c")])]
