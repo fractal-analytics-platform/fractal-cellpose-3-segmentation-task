@@ -19,8 +19,9 @@ _SHAPES = [
     ((1, 64, 64), "cyx", 5),
     ((3, 64, 64), "cyx", 5),  # The count is independent of the number of channels.
     ((4, 64, 64), "tyx", 20),  # The count is multiplied by number of timepoints.
-    ((1, 3, 64, 64), "tcyx", 5),
-    ((1, 10, 128, 128), "czyx", 13),
+    ((3, 1, 64, 64), "czyx", 5),  # Adding z singleton shouldn't change the results.
+    ((1, 3, 64, 64), "tcyx", 5),  # Adding t singleton shouldn't change the results.
+    ((2, 10, 128, 128), "czyx", 13),
 ]
 
 _SHAPES_MASKED = [
@@ -29,8 +30,9 @@ _SHAPES_MASKED = [
 
 _SHAPES_TWO_CHANNELS = [
     ((3, 64, 64), "cyx", 5),
-    ((1, 3, 64, 64), "tcyx", 5),
-    ((2, 10, 128, 128), "czyx", 16),
+    ((3, 1, 64, 64), "czyx", 5),  # Adding z singleton shouldn't change the results.
+    ((1, 3, 64, 64), "tcyx", 5),  # Adding t singleton shouldn't change the results.
+    ((2, 10, 128, 128), "czyx", 16),  # More objects than for a single-channel run
 ]
 
 
